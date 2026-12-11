@@ -1,8 +1,10 @@
 from os import system, name
 from time import sleep
 
+
 def wyczysc():
     system("cls" if name == "nt" else "clear")
+
 
 def notify(wiadomosc: str, czas: int):
     wyczysc()
@@ -10,12 +12,14 @@ def notify(wiadomosc: str, czas: int):
     sleep(czas)
     wyczysc()
 
+
 # Kody ANSI - zmieniają kolor i styl tekstu w konsoli
 RESET = "\033[0m"
 POGRUBIENIE = "\033[1m"
 CZERWONY = "\033[31m"
 ZOLTY = "\033[33m"
 CYJAN = "\033[36m"
+
 
 def wyswietl_produkty(produkty: list):
     if not produkty:
@@ -32,7 +36,9 @@ def wyswietl_produkty(produkty: list):
 
     # :<10 wyrównuje do lewej, :>10 do prawej, :^10 do środka
     print(f"┌{linia_nazwa}┬{linia_cena}┬{linia_ilosc}┐")
-    print(f"│ {POGRUBIENIE}{'NAZWA':<{szer}}{RESET} │ {POGRUBIENIE}{'CENA':>13}{RESET} │ {POGRUBIENIE}{'ILOŚĆ':>7}{RESET} │")
+    print(
+        f"│ {POGRUBIENIE}{'NAZWA':<{szer}}{RESET} │ {POGRUBIENIE}{'CENA':>13}{RESET} │ {POGRUBIENIE}{'ILOŚĆ':>7}{RESET} │"
+    )
 
     poprzednia = None
     for nazwa, cena, ilosc, kategoria in produkty:
@@ -58,3 +64,31 @@ def wyswietl_produkty(produkty: list):
         print(f"│ {nazwa:<{szer}} │ {cena_tekst:>13} │ {kolor}{ilosc:>7}{RESET} │")
 
     print(f"└{linia_nazwa}┴{linia_cena}┴{linia_ilosc}┘")
+
+
+# Pyta aż do skutku o liczbę całkowitą nie mniejszą niż minimum
+def podaj_liczbe(pytanie: str, minimum: int = 1):
+    while True:
+        try:
+            liczba = int(input(pytanie))
+            if liczba >= minimum:
+                return liczba
+        except ValueError:
+            pass
+        print(f"Podaj liczbę całkowitą, minimum {minimum}.")
+
+
+def podaj_cene(pytanie: str):
+    while True:
+        try:
+            cena = float(input(pytanie).replace(",", "."))
+            if cena >= 0:
+                return cena
+        except ValueError:
+            pass
+        print("Podaj poprawną cenę, np. 99,99.")
+
+
+def pauza():
+    input("\nNaciśnij Enter, aby kontynuować...")
+    wyczysc()
