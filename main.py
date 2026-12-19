@@ -1,6 +1,15 @@
 import sqlite3
 
-from misc import wyczysc, notify, wyswietl_produkty, podaj_liczbe, podaj_cene, pauza
+from misc import (
+    wyczysc,
+    notify,
+    wyswietl_produkty,
+    wyswietl_zamowienie,
+    formatuj_cene,
+    podaj_liczbe,
+    podaj_cene,
+    pauza,
+)
 from dbtools import (
     query,
     getuser,
@@ -9,7 +18,8 @@ from dbtools import (
     addtocart,
     getcart,
     buy,
-    gethistory,
+    getorders,
+    getorderitems,
 )
 
 
@@ -35,17 +45,18 @@ def koszyk(uzytkownik_id: int):
         print("Twój koszyk:")
         suma = 0
         for pozycja_id, produkt_id, nazwa, ilosc, cena in pozycje:
-            print(f"{pozycja_id}. {nazwa} x{ilosc} = {cena * ilosc:.2f} zł")
+            print(f"{pozycja_id}. {nazwa} x{ilosc} = {formatuj_cene(cena * ilosc)}")
             suma += cena * ilosc
-        print(f"Razem: {suma:.2f} zł")
+        print(f"Razem: {formatuj_cene(suma)}")
         print("\n1. Kup wszystko")
         print("2. Usuń pozycję")
         print("3. Wróć")
         match input("Twój wybór: "):
             case "1":
                 zakupy = [(p[1], p[3]) for p in pozycje]
-                if buy(uzytkownik_id, zakupy, z_koszyka=True):
-                    notify("Dziękujemy za zakupy!", 1)
+                numer = buy(uzytkownik_id, zakupy, z_koszyka=True)
+                if numer:
+                    notify(f"Dziękujemy za zakupy! Numer zamówienia: {numer}", 2)
                     return
                 notify("Za mało towaru w magazynie.", 2)
             case "2":
@@ -62,12 +73,12 @@ def koszyk(uzytkownik_id: int):
 
 def historia(uzytkownik_id: int):
     wyczysc()
-    print("Historia zakupów:")
-    zakupy = gethistory(uzytkownik_id)
-    if not zakupy:
-        print("Nie masz jeszcze żadnych zakupów.")
-    for data, nazwa, ilosc in zakupy:
-        print(f"{data}  {nazwa} x{ilosc}")
+    print("Twoje zamówienia:")
+    zamowienia = getorders(uzytkownik_id)
+    if not zamowienia:
+        print("Nie masz jeszcze żadnych zamówień.")
+    for numer, data, suma in zamowienia:
+        wyswietl_zamowienie(numer, data, getorderitems(numer), suma)
     pauza()
 
 
@@ -154,7 +165,7 @@ def shop(uzytkownik):
         print("1. Kup teraz")
         print("2. Dodaj do koszyka")
         print("3. Mój koszyk")
-        print("4. Historia zakupów")
+        print("4. Moje zamówienia")
         print("5. Wyloguj się")
         if login == "admin":
             print("6. Panel administratora")
@@ -163,8 +174,9 @@ def shop(uzytkownik):
                 wyczysc()
                 wybrane = wybierz_produkt()
                 if wybrane:
-                    if buy(uzytkownik_id, [wybrane]):
-                        notify("Dziękujemy za zakup!", 1)
+                    numer = buy(uzytkownik_id, [wybrane])
+                    if numer:
+                        notify(f"Dziękujemy za zakup! Numer zamówienia: {numer}", 2)
                     else:
                         notify("Za mało towaru w magazynie.", 2)
             case "2":

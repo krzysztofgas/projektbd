@@ -21,6 +21,11 @@ ZOLTY = "\033[33m"
 CYJAN = "\033[36m"
 
 
+# 1399.0 -> "1 399,00 zł"
+def formatuj_cene(cena: float):
+    return f"{cena:,.2f}".replace(",", " ").replace(".", ",") + " zł"
+
+
 def wyswietl_produkty(produkty: list):
     if not produkty:
         print("Brak produktów w sklepie.")
@@ -50,8 +55,7 @@ def wyswietl_produkty(produkty: list):
             print(f"├{linia_nazwa}┬{linia_cena}┬{linia_ilosc}┤")
             poprzednia = kategoria
 
-        # 1399.0 -> "1 399,00 zł"
-        cena_tekst = f"{cena:,.2f}".replace(",", " ").replace(".", ",") + " zł"
+        cena_tekst = formatuj_cene(cena)
 
         # Czerwony - brak towaru, żółty - końcówka
         if ilosc == 0:
@@ -87,6 +91,15 @@ def podaj_cene(pytanie: str):
         except ValueError:
             pass
         print("Podaj poprawną cenę, np. 99,99.")
+
+
+def wyswietl_zamowienie(numer: int, data: str, pozycje: list, suma: float):
+    print(f"\n{POGRUBIENIE}Zamówienie nr {numer}{RESET}  ({data})")
+    for nazwa, ilosc, cena in pozycje:
+        print(
+            f"  {nazwa} x{ilosc} po {formatuj_cene(cena)} = {formatuj_cene(ilosc * cena)}"
+        )
+    print(f"  Razem: {formatuj_cene(suma)}")
 
 
 def pauza():

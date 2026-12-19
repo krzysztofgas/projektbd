@@ -86,11 +86,16 @@ def getcart(uzytkownik_id: int):
     )
 
 
-# pozycje to lista par (produkt_id, ilosc). Zwraca False, gdy czegoś brakuje w magazynie.
+# pozycje to lista par (produkt_id, ilosc).
+# Zwraca numer nowego zamówienia albo None, gdy czegoś brakuje w magazynie.
 def buy(uzytkownik_id: int, pozycje: list, z_koszyka: bool = False):
     connection = sqlite3.connect("sklep.db")
     connection.execute("PRAGMA foreign_keys = ON")
     try:
+        # Jedno zamówienie na całe zakupy
+        zamowienie_id = connection.execute(
+            "INSERT INTO zamowienia (uzytkownik_id) VALUES (?)", (uzytkownik_id,)
+        ).lastrowid
         for produkt_id, ilosc in pozycje:
             # Zmniejsza stan tylko wtedy, gdy towaru jest wystarczająco dużo
             zmiana = connection.execute(
@@ -98,30 +103,51 @@ def buy(uzytkownik_id: int, pozycje: list, z_koszyka: bool = False):
                 (ilosc, produkt_id, ilosc),
             )
             if zmiana.rowcount == 0:
-                connection.rollback()  # cofa całe zakupy, nie tylko tę pozycję
-                return False
+                connection.rollback()  # cofa całe zamówienie, nie tylko tę pozycję
+                return None
+            # Cena jest kopiowana, żeby późniejsza zmiana cennika nie zmieniła zamówienia
             connection.execute(
-                "INSERT INTO zakupy (uzytkownik_id, produkt_id, ilosc) VALUES (?, ?, ?)",
-                (uzytkownik_id, produkt_id, ilosc),
+                """
+                INSERT INTO pozycje_zamowienia (zamowienie_id, produkt_id, ilosc, cena)
+                SELECT ?, id, ?, cena FROM produkty WHERE id = ?
+            """,
+                (zamowienie_id, ilosc, produkt_id),
             )
         if z_koszyka:
             connection.execute(
                 "DELETE FROM koszyk WHERE uzytkownik_id = ?", (uzytkownik_id,)
             )
         connection.commit()
-        return True
+        return zamowienie_id
     finally:
         connection.close()
 
 
-def gethistory(uzytkownik_id: int):
+# Lista zamówień użytkownika razem z ich wartością
+def getorders(uzytkownik_id: int):
     return query(
         """
-        SELECT zakupy.data, produkty.nazwa, zakupy.ilosc
-        FROM zakupy
-        JOIN produkty ON zakupy.produkt_id = produkty.id
-        WHERE zakupy.uzytkownik_id = ?
-        ORDER BY zakupy.data, zakupy.id
+        SELECT zamowienia.id, zamowienia.data,
+               SUM(pozycje_zamowienia.ilosc * pozycje_zamowienia.cena)
+        FROM zamowienia
+        JOIN pozycje_zamowienia ON pozycje_zamowienia.zamowienie_id = zamowienia.id
+        WHERE zamowienia.uzytkownik_id = ?
+        GROUP BY zamowienia.id
+        ORDER BY zamowienia.id
     """,
         (uzytkownik_id,),
+    )
+
+
+# Lista rzeczy z jednego zamówienia
+def getorderitems(zamowienie_id: int):
+    return query(
+        """
+        SELECT produkty.nazwa, pozycje_zamowienia.ilosc, pozycje_zamowienia.cena
+        FROM pozycje_zamowienia
+        JOIN produkty ON pozycje_zamowienia.produkt_id = produkty.id
+        WHERE pozycje_zamowienia.zamowienie_id = ?
+        ORDER BY pozycje_zamowienia.id
+    """,
+        (zamowienie_id,),
     )
